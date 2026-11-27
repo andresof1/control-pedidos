@@ -1,0 +1,1086 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Control Shein — Ventas y Cobranzas (USD)</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #0b1220;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; min-width: 0; }
+    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); overflow-x: hidden; max-width: 100%; }
+    body { padding: 14px; }
+    .container { width: 100%; max-width: 1280px; margin: 0 auto; display: grid; gap: 14px; }
+    h1 { margin: 0; font-size: 1.25rem; }
+    h2 { margin: 0 0 10px 0; font-size: 1rem; }
+    .sub { color: var(--muted); font-size: 0.85rem; margin-top: 3px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; width: 100%; }
+    .grid-rates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+    .grid-top { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .grid-bottom { display: grid; grid-template-columns: minmax(150px, 2fr) repeat(3, minmax(85px, 1fr)) auto; gap: 10px; margin-top: 10px; align-items: end; }
+    .ship-controls { display: grid; grid-template-columns: minmax(170px, 1.4fr) minmax(130px, 1fr) auto auto; gap: 10px; align-items: end; margin-top: 10px; }
+    @media (max-width: 860px) {
+      .grid-rates, .grid-top, .grid-bottom, .ship-controls { grid-template-columns: 1fr; }
+    }
+    label { display: block; font-size: 0.75rem; color: var(--muted); margin-bottom: 4px; }
+    input, select, button {
+      width: 100%; padding: 8px 10px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--card-2); color: var(--text); font-size: 0.88rem;
+    }
+    input:focus, select:focus { outline: 1px solid var(--accent); border-color: var(--accent); }
+    button { cursor: pointer; font-weight: 600; transition: 0.15s; white-space: nowrap; }
+    .btn-primary { background: var(--accent); color: #062033; border: none; padding: 8px 14px; }
+    .btn-primary:hover { filter: brightness(1.08); }
+    .btn-ok { background: var(--ok); color: #052e16; border: none; }
+    .btn-ghost { background: transparent; border: 1px solid var(--border); }
+    .btn-danger { background: transparent; border: 1px solid var(--danger); color: #fca5a5; padding: 5px 8px; font-size: 0.78rem; width: auto; }
+    .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    @media (max-width: 900px) {
+      .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 520px) {
+      .kpis { grid-template-columns: 1fr; }
+    }
+    .kpi { background: var(--card-2); border: 1px solid var(--border); border-radius: 10px; padding: 11px; }
+    .kpi .label { font-size: 0.74rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .kpi .val { font-size: 1.15rem; font-weight: 700; margin-top: 4px; }
+    .table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    th, td { padding: 8px 7px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+    th { color: var(--muted); font-weight: 600; background: var(--card-2); }
+    .badge { padding: 3px 8px; border-radius: 999px; font-size: 0.73rem; font-weight: 700; display: inline-block; }
+    .b-pagado { background: rgba(34,197,94,0.18); color: #86efac; }
+    .b-abonado { background: rgba(245,158,11,0.18); color: #fcd34d; }
+    .b-pendiente { background: rgba(239,68,68,0.18); color: #fca5a5; }
+    .b-envio { background: rgba(56,189,248,0.16); color: #7dd3fc; }
+    .actions-bar { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .actions-right { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .actions-right button, .actions-right label.file-btn { width: auto; padding: 7px 11px; font-size: 0.82rem; }
+    .file-btn { display: inline-flex; align-items: center; cursor: pointer; background: transparent; border: 1px solid var(--border); border-radius: 8px; }
+    .file-btn input { display: none; }
+    .preview-box { margin-top: 10px; padding: 9px 12px; border-radius: 8px; background: var(--card-2); border: 1px dashed var(--border); font-size: 0.83rem; color: var(--muted); overflow-wrap: anywhere; }
+    .abono-input { width: 95px !important; padding: 4px 6px !important; font-size: 0.82rem !important; }
+    .status-msg { margin-top: 8px; font-size: 0.82rem; color: #86efac; min-height: 18px; overflow-wrap: anywhere; }
+    .sync-bar { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 0.8rem; color: var(--muted); }
+    .sync-bar button, .sync-bar label.file-btn { width: auto; padding: 6px 10px; font-size: 0.78rem; }
+    .match-hint { font-size: 0.73rem; color: var(--accent); margin-top: 3px; min-height: 15px; }
+    .orders-picker { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px; }
+    .order-chip {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 7px 10px; border-radius: 8px;
+      background: var(--card-2); border: 1px solid var(--border);
+      font-size: 0.8rem; cursor: pointer; user-select: none;
+    }
+    .order-chip input[type="checkbox"] { width: auto; margin: 0; cursor: pointer; }
+    .order-chip.checked { border-color: var(--accent); background: rgba(56, 189, 248, 0.12); }
+    .shipments-list { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .ship-tab { width: auto; padding: 5px 10px; font-size: 0.78rem; }
+    .ship-tab.active { background: var(--accent); color: #062033; border-color: var(--accent); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <h1>Control Shein — Ventas y Cobranzas (USD)</h1>
+      <div class="sub">Envío consolidado por pedidos seleccionados · Prorrateo por valor en Shein · Ajuste cambiario USDT vs. BCV</div>
+
+      <div class="grid-rates">
+        <div>
+          <label>Tasa Compra USDT / Zinli</label>
+          <input type="number" id="rateBuy" step="0.01" min="0" value="1100" />
+        </div>
+        <div>
+          <label>Tasa Venta BCV</label>
+          <input type="number" id="rateBcv" step="0.01" min="0" value="926.36" />
+        </div>
+      </div>
+
+      <div class="sync-bar">
+        <span id="dataSourceLabel">Fuente de datos: inicializando...</span>
+        <button type="button" class="btn-ghost" id="btnReloadRepo">Recargar ./data.json</button>
+        <button type="button" class="btn-ok" id="btnSaveDataJson">Descargar data.json</button>
+        <label class="file-btn">Cargar data.json <input type="file" id="fileDataJson" accept=".json" /></label>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Envíos Consolidados de Casillero (Selecciona los pedidos del envío)</h2>
+      <div class="sub">El monto de envío se prorratea por valor Shein únicamente entre los pedidos marcados para el envío seleccionado.</div>
+
+      <div class="shipments-list" id="shipmentsTabs"></div>
+
+      <div class="ship-controls">
+        <div>
+          <label>Nombre / Etiqueta del Envío</label>
+          <input type="text" id="shipName" placeholder="Ej: Envío Casillero #1" />
+        </div>
+        <div>
+          <label>Monto Envío del Paquete (USD)</label>
+          <input type="number" id="shipCostUsd" step="0.01" min="0" value="0" />
+        </div>
+        <div>
+          <button type="button" id="btnNewShipment" class="btn-primary">+ Nuevo Envío</button>
+        </div>
+        <div>
+          <button type="button" id="btnDeleteShipment" class="btn-danger" style="width:100%; padding:8px 12px;">Eliminar Envío</button>
+        </div>
+      </div>
+
+      <div style="margin-top:12px;">
+        <label>Pedidos disponibles para incluir en este envío:</label>
+        <div class="orders-picker" id="shipmentOrdersPicker"></div>
+      </div>
+
+      <div class="preview-box" id="shippingPreview"></div>
+    </div>
+
+    <div class="kpis" id="kpis"></div>
+
+    <div class="card">
+      <h2>Agregar Artículo al Pedido</h2>
+      <div class="grid-top">
+        <div>
+          <label>Pedido #</label>
+          <input type="text" id="orderCode" list="ordersDatalist" placeholder="dd.MM.yyyy.NAME" autocomplete="off" />
+          <datalist id="ordersDatalist"></datalist>
+          <div class="match-hint" id="orderMatchHint"></div>
+        </div>
+        <div>
+          <label>Fecha Pedido</label>
+          <input type="date" id="orderDate" />
+        </div>
+        <div>
+          <label>Cliente</label>
+          <input type="text" id="clientName" placeholder="Nombre y Apellido" />
+        </div>
+      </div>
+
+      <div class="grid-bottom">
+        <div>
+          <label>Articulo</label>
+          <input type="text" id="itemDesc" placeholder="descripción" />
+        </div>
+        <div>
+          <label>Cantidad</label>
+          <input type="number" id="qty" min="1" step="1" value="1" />
+        </div>
+        <div>
+          <label>Precio Shein c/u (USD)</label>
+          <input type="number" id="costSheinUnit" min="0" step="0.01" value="0" />
+        </div>
+        <div>
+          <label>Precio Venta c/u (USD)</label>
+          <input type="number" id="priceSaleUnit" min="0" step="0.01" value="0" />
+        </div>
+        <div>
+          <button type="button" id="btnAddItem" class="btn-primary">+ Agregar</button>
+        </div>
+      </div>
+      <div class="status-msg" id="statusMsg"></div>
+    </div>
+
+    <div class="card">
+      <h2>Cobranza por Pedido (Abono Global)</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Pedido</th>
+              <th>Cliente</th>
+              <th>Envío Asignado</th>
+              <th>Artículos</th>
+              <th>Total Pedido (USD)</th>
+              <th>Abono Global (USD)</th>
+              <th>Saldo Pendiente (USD)</th>
+              <th>Estado</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyOrdersSummary"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="actions-bar">
+        <h2 style="margin:0;">Detalle de Artículos y Costo Real (<span id="itemCountLabel">0</span> ítems)</h2>
+        <div class="actions-right">
+          <input type="text" id="searchInput" placeholder="Buscar pedido, cliente o artículo..." style="width:220px; max-width:100%;" />
+          <button type="button" class="btn-ok" id="btnCsv">Exportar CSV</button>
+          <button type="button" class="btn-ghost" id="btnJson">Respaldo JSON</button>
+          <label class="file-btn">Restaurar JSON <input type="file" id="fileJson" accept=".json" /></label>
+          <button type="button" class="btn-danger" id="btnClear">Borrar todo</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Pedido</th>
+              <th>Envío</th>
+              <th>Fecha</th>
+              <th>Cliente</th>
+              <th>Articulo</th>
+              <th>Cant.</th>
+              <th>Shein c/u</th>
+              <th>Shein Total</th>
+              <th>Envío Est.</th>
+              <th>Costo Base c/u</th>
+              <th>Costo Real c/u (USD BCV)</th>
+              <th>Costo Real Total</th>
+              <th>Venta c/u</th>
+              <th>Venta Total</th>
+              <th>Ganancia Neta ($)</th>
+              <th>Estado Pedido</th>
+              <th>Acción</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyItems"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = "shein_control_usd_abono_repo_v3";
+      const DATA_FILE_URL = "./data.json";
+
+      function fmtUsd(v) {
+        return "$" + (Number(v) || 0).toFixed(2);
+      }
+
+      function makeDefaultShipment(index) {
+        return {
+          id: "env_" + Date.now() + "_" + index,
+          name: "Envío #" + index,
+          shippingUsd: 0,
+          orderCodes: []
+        };
+      }
+
+      let state = {
+        rateBuy: 1100,
+        rateBcv: 926.36,
+        activeShipmentId: "",
+        shipments: [makeDefaultShipment(1)],
+        orderAbonos: {},
+        items: []
+      };
+      state.activeShipmentId = state.shipments[0].id;
+
+      const els = {
+        rateBuy: document.getElementById("rateBuy"),
+        rateBcv: document.getElementById("rateBcv"),
+        shipmentsTabs: document.getElementById("shipmentsTabs"),
+        shipName: document.getElementById("shipName"),
+        shipCostUsd: document.getElementById("shipCostUsd"),
+        btnNewShipment: document.getElementById("btnNewShipment"),
+        btnDeleteShipment: document.getElementById("btnDeleteShipment"),
+        shipmentOrdersPicker: document.getElementById("shipmentOrdersPicker"),
+        shippingPreview: document.getElementById("shippingPreview"),
+        dataSourceLabel: document.getElementById("dataSourceLabel"),
+        kpis: document.getElementById("kpis"),
+        orderCode: document.getElementById("orderCode"),
+        ordersDatalist: document.getElementById("ordersDatalist"),
+        orderMatchHint: document.getElementById("orderMatchHint"),
+        orderDate: document.getElementById("orderDate"),
+        clientName: document.getElementById("clientName"),
+        itemDesc: document.getElementById("itemDesc"),
+        qty: document.getElementById("qty"),
+        costSheinUnit: document.getElementById("costSheinUnit"),
+        priceSaleUnit: document.getElementById("priceSaleUnit"),
+        btnAddItem: document.getElementById("btnAddItem"),
+        statusMsg: document.getElementById("statusMsg"),
+        itemCountLabel: document.getElementById("itemCountLabel"),
+        searchInput: document.getElementById("searchInput"),
+        tbodyOrdersSummary: document.getElementById("tbodyOrdersSummary"),
+        tbodyItems: document.getElementById("tbodyItems")
+      };
+
+      els.orderDate.value = new Date().toISOString().slice(0, 10);
+
+      function getActiveShipment() {
+        if (!Array.isArray(state.shipments) || state.shipments.length === 0) {
+          state.shipments = [makeDefaultShipment(1)];
+        }
+        let found = state.shipments.find(function (s) { return s.id === state.activeShipmentId; });
+        if (!found) {
+          found = state.shipments[0];
+          state.activeShipmentId = found.id;
+        }
+        return found;
+      }
+
+      function syncShipmentInputsFromActive() {
+        const sh = getActiveShipment();
+        els.shipName.value = sh.name || "";
+        els.shipCostUsd.value = Number(sh.shippingUsd) || 0;
+      }
+
+      function applyParsedState(parsed) {
+        if (!parsed || typeof parsed !== "object") return;
+
+        let shipments = null;
+        if (Array.isArray(parsed.shipments) && parsed.shipments.length > 0) {
+          shipments = parsed.shipments.map(function (s, idx) {
+            return {
+              id: s.id || ("env_" + Date.now() + "_" + idx),
+              name: s.name || ("Envío #" + (idx + 1)),
+              shippingUsd: Number(s.shippingUsd) || 0,
+              orderCodes: Array.isArray(s.orderCodes)
+                ? s.orderCodes.map(function (c) { return String(c || "").trim(); }).filter(Boolean)
+                : []
+            };
+          });
+        } else {
+          const legacyShip = Number(parsed.shippingTotal) || 0;
+          const allCodes = [];
+          const seen = {};
+          (Array.isArray(parsed.items) ? parsed.items : []).forEach(function (it) {
+            const c = String(it.orderCode || "").trim();
+            if (c && !seen[c]) {
+              seen[c] = true;
+              allCodes.push(c);
+            }
+          });
+          shipments = [{
+            id: "env_default_1",
+            name: "Envío #1",
+            shippingUsd: legacyShip,
+            orderCodes: legacyShip > 0 ? allCodes : []
+          }];
+        }
+
+        const activeId = shipments.some(function (s) { return s.id === parsed.activeShipmentId; })
+          ? parsed.activeShipmentId
+          : shipments[0].id;
+
+        state = {
+          rateBuy: Number(parsed.rateBuy) || 1100,
+          rateBcv: Number(parsed.rateBcv) || 926.36,
+          activeShipmentId: activeId,
+          shipments: shipments,
+          orderAbonos: (parsed.orderAbonos && typeof parsed.orderAbonos === "object") ? parsed.orderAbonos : {},
+          items: Array.isArray(parsed.items) ? parsed.items : []
+        };
+
+        els.rateBuy.value = state.rateBuy;
+        els.rateBcv.value = state.rateBcv;
+        syncShipmentInputsFromActive();
+      }
+
+      function persistOnly() {
+        try {
+          if (window.localStorage) {
+            window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          }
+        } catch (e) {}
+      }
+
+      function saveAndRender(msgText, sourceText) {
+        persistOnly();
+        render();
+        if (typeof msgText === "string" && els.statusMsg) {
+          els.statusMsg.textContent = msgText;
+        }
+        if (typeof sourceText === "string" && els.dataSourceLabel) {
+          els.dataSourceLabel.textContent = sourceText;
+        }
+      }
+
+      function loadFromLocalStorageFallback(labelWhenEmpty) {
+        try {
+          const raw = window.localStorage ? window.localStorage.getItem(STORAGE_KEY) : null;
+          if (raw) {
+            applyParsedState(JSON.parse(raw));
+            render();
+            els.dataSourceLabel.textContent = "Fuente de datos: caché local del navegador";
+            return true;
+          }
+        } catch (e) {}
+        els.rateBuy.value = state.rateBuy;
+        els.rateBcv.value = state.rateBcv;
+        syncShipmentInputsFromActive();
+        render();
+        els.dataSourceLabel.textContent = labelWhenEmpty;
+        return false;
+      }
+
+      async function loadRepoDataJson() {
+        if (window.location.protocol === "file:") {
+          loadFromLocalStorageFallback("Modo local (file://): usa 'Cargar data.json' o sube los archivos a GitHub Pages");
+          return;
+        }
+        try {
+          const res = await fetch(DATA_FILE_URL + "?v=" + Date.now(), { cache: "no-store" });
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          const repoData = await res.json();
+          applyParsedState(repoData);
+          saveAndRender(
+            "Datos cargados desde ./data.json (" + state.items.length + " ítems).",
+            "Fuente de datos: ./data.json (repositorio)"
+          );
+        } catch (err) {
+          loadFromLocalStorageFallback("Fuente de datos: inicial vacío (crea ./data.json en tu repo)");
+        }
+      }
+
+      function downloadJsonFile(filename) {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = filename;
+        a.click();
+      }
+
+      function formatOrderCode(rawCode, isoDate, rawClient) {
+        const clean = String(rawCode || "").trim();
+        if (clean) return clean;
+        const parts = String(isoDate || new Date().toISOString().slice(0, 10)).split("-");
+        const ddMmYyyy = parts.length === 3 ? (parts[2] + "." + parts[1] + "." + parts[0]) : isoDate;
+        const firstName = (String(rawClient || "CLIENTE").trim().split(/\s+/)[0] || "CLIENTE").toUpperCase();
+        return ddMmYyyy + "." + firstName;
+      }
+
+      function getFactor() {
+        const rBuy = Number(state.rateBuy) || 0;
+        const rBcv = Number(state.rateBcv) || 0;
+        return rBcv > 0 ? (rBuy / rBcv) : 1;
+      }
+
+      function buildOrderShipmentMap() {
+        const map = new Map();
+        state.shipments.forEach(function (sh) {
+          (sh.orderCodes || []).forEach(function (code) {
+            const clean = String(code || "").trim();
+            if (clean && !map.has(clean)) {
+              map.set(clean, sh);
+            }
+          });
+        });
+        return map;
+      }
+
+      function buildShipmentSheinTotals() {
+        const orderToShip = buildOrderShipmentMap();
+        const shipSheinTotals = new Map();
+        state.items.forEach(function (it) {
+          const code = String(it.orderCode || "").trim();
+          const sh = orderToShip.get(code);
+          if (!sh) return;
+          const sheinSub = (Number(it.qty) || 0) * (Number(it.costSheinUnit) || 0);
+          shipSheinTotals.set(sh.id, (shipSheinTotals.get(sh.id) || 0) + sheinSub);
+        });
+        return { orderToShip: orderToShip, shipSheinTotals: shipSheinTotals };
+      }
+
+      function calcItemShipping(item, orderToShip, shipSheinTotals) {
+        const code = String(item.orderCode || "").trim();
+        const sh = orderToShip.get(code);
+        if (!sh) return 0;
+        const shipCost = Number(sh.shippingUsd) || 0;
+        const groupSheinTotal = shipSheinTotals.get(sh.id) || 0;
+        const itemSheinSub = (Number(item.qty) || 0) * (Number(item.costSheinUnit) || 0);
+        if (shipCost <= 0 || groupSheinTotal <= 0 || itemSheinSub <= 0) return 0;
+        return shipCost * (itemSheinSub / groupSheinTotal);
+      }
+
+      function getOrderStatus(totalOrderUsd, abonoUsd) {
+        const abono = Number(abonoUsd) || 0;
+        if (totalOrderUsd > 0 && abono >= totalOrderUsd - 0.0001) return "Pagado";
+        if (abono > 0) return "Abonado";
+        return "Pendiente";
+      }
+
+      function createStatusBadge(status) {
+        const span = document.createElement("span");
+        span.className = "badge " + (status === "Pagado" ? "b-pagado" : status === "Abonado" ? "b-abonado" : "b-pendiente");
+        span.textContent = status;
+        return span;
+      }
+
+      function refreshOrdersDatalist() {
+        els.ordersDatalist.innerHTML = "";
+        const seen = {};
+        state.items.forEach(function (it) {
+          const code = String(it.orderCode || "").trim();
+          if (!code || seen[code]) return;
+          seen[code] = true;
+          const opt = document.createElement("option");
+          opt.value = code;
+          opt.label = it.clientName ? (code + " — " + it.clientName) : code;
+          els.ordersDatalist.appendChild(opt);
+        });
+      }
+
+      function findOrderHeaderMatch(typedValue) {
+        const raw = String(typedValue || "").trim();
+        if (!raw) return null;
+        const lower = raw.toLowerCase();
+
+        const exact = state.items.find(function (it) {
+          return String(it.orderCode || "").trim().toLowerCase() === lower;
+        });
+        if (exact) return { item: exact, type: "exact", count: 1 };
+
+        const starts = state.items.filter(function (it) {
+          return String(it.orderCode || "").trim().toLowerCase().indexOf(lower) === 0;
+        });
+        if (starts.length === 1) return { item: starts[0], type: "single", count: 1 };
+        if (starts.length > 1) return { item: starts[0], type: "multiple", count: starts.length };
+
+        const contains = state.items.filter(function (it) {
+          const c = String(it.orderCode || "").trim().toLowerCase();
+          const cl = String(it.clientName || "").trim().toLowerCase();
+          return c.indexOf(lower) >= 0 || cl.indexOf(lower) >= 0;
+        });
+        if (contains.length === 1) return { item: contains[0], type: "single", count: 1 };
+        if (contains.length > 1) return { item: contains[0], type: "multiple", count: contains.length };
+
+        return null;
+      }
+
+      function handleOrderCodeTextChanged() {
+        const val = els.orderCode.value || "";
+        if (!val.trim()) {
+          els.orderMatchHint.textContent = "";
+          return;
+        }
+        const match = findOrderHeaderMatch(val);
+        if (!match) {
+          els.orderMatchHint.textContent = "Pedido nuevo (se creará al agregar)";
+          return;
+        }
+        if (match.type === "exact" || match.type === "single") {
+          if (match.item.orderDate) els.orderDate.value = match.item.orderDate;
+          if (match.item.clientName) els.clientName.value = match.item.clientName;
+          els.orderMatchHint.textContent =
+            "Coincidencia: " + (match.item.orderCode || "") +
+            (match.item.clientName ? " · " + match.item.clientName : "") + " (cabecera cargada)";
+        } else {
+          els.orderMatchHint.textContent = match.count + " pedidos coinciden — sigue escribiendo o elige de la lista";
+        }
+      }
+
+      function handleAddItem() {
+        const date = els.orderDate.value || new Date().toISOString().slice(0, 10);
+        const client = String(els.clientName.value || "").trim() || "Cliente";
+        const code = formatOrderCode(els.orderCode.value, date, client);
+        const desc = String(els.itemDesc.value || "").trim() || "Articulo Shein";
+        const qty = Math.max(1, parseInt(els.qty.value, 10) || 1);
+        const costSheinUnit = Math.max(0, parseFloat(els.costSheinUnit.value) || 0);
+        const priceSaleUnit = Math.max(0, parseFloat(els.priceSaleUnit.value) || 0);
+
+        if (!String(els.orderCode.value || "").trim()) {
+          els.orderCode.value = code;
+        }
+
+        state.items.unshift({
+          id: "id_" + Date.now() + "_" + Math.floor(Math.random() * 100000),
+          orderCode: code,
+          orderDate: date,
+          clientName: client,
+          itemDesc: desc,
+          qty: qty,
+          costSheinUnit: costSheinUnit,
+          priceSaleUnit: priceSaleUnit
+        });
+
+        els.itemDesc.value = "";
+        els.qty.value = "1";
+        els.costSheinUnit.value = "0";
+        els.priceSaleUnit.value = "0";
+        els.orderMatchHint.textContent = "";
+
+        saveAndRender(
+          "Agregado: " + desc + " (" + qty + ") al pedido " + code + ". Marca el pedido en el envío cuando toque enviarlo.",
+          "Fuente de datos: cambios locales pendientes de subir a data.json"
+        );
+      }
+
+      function renderShipmentsSection(orderToShip, shipSheinTotals, factor) {
+        const activeSh = getActiveShipment();
+        els.shipmentsTabs.innerHTML = "";
+
+        state.shipments.forEach(function (sh) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "btn-ghost ship-tab" + (sh.id === activeSh.id ? " active" : "");
+          const countOrders = (sh.orderCodes || []).length;
+          btn.textContent = (sh.name || "Envío") + " (" + countOrders + " ped. · " + fmtUsd(sh.shippingUsd) + ")";
+          btn.addEventListener("click", function () {
+            state.activeShipmentId = sh.id;
+            syncShipmentInputsFromActive();
+            saveAndRender("", "Fuente de datos: cambios locales pendientes de subir a data.json");
+          });
+          els.shipmentsTabs.appendChild(btn);
+        });
+
+        const distinctOrders = [];
+        const seenOrders = {};
+        state.items.forEach(function (it) {
+          const code = String(it.orderCode || "").trim();
+          if (!code || seenOrders[code]) return;
+          seenOrders[code] = true;
+          const sheinSum = state.items
+            .filter(function (x) { return String(x.orderCode || "").trim() === code; })
+            .reduce(function (acc, x) {
+              return acc + ((Number(x.qty) || 0) * (Number(x.costSheinUnit) || 0));
+            }, 0);
+          distinctOrders.push({
+            code: code,
+            client: it.clientName || "",
+            sheinSum: sheinSum
+          });
+        });
+
+        els.shipmentOrdersPicker.innerHTML = "";
+        if (distinctOrders.length === 0) {
+          const emptyNote = document.createElement("span");
+          emptyNote.style.color = "var(--muted)";
+          emptyNote.style.fontSize = "0.82rem";
+          emptyNote.textContent = "Agrega pedidos primero para seleccionarlos en este envío.";
+          els.shipmentOrdersPicker.appendChild(emptyNote);
+        } else {
+          distinctOrders.forEach(function (ord) {
+            const checked = (activeSh.orderCodes || []).indexOf(ord.code) >= 0;
+            const assignedOther = orderToShip.get(ord.code);
+
+            const chip = document.createElement("label");
+            chip.className = "order-chip" + (checked ? " checked" : "");
+
+            const chk = document.createElement("input");
+            chk.type = "checkbox";
+            chk.checked = checked;
+            chk.addEventListener("change", function () {
+              const list = Array.isArray(activeSh.orderCodes) ? activeSh.orderCodes.slice() : [];
+              if (chk.checked) {
+                state.shipments.forEach(function (s) {
+                  s.orderCodes = (s.orderCodes || []).filter(function (c) { return c !== ord.code; });
+                });
+                if (list.indexOf(ord.code) < 0) list.push(ord.code);
+                activeSh.orderCodes = list;
+              } else {
+                activeSh.orderCodes = list.filter(function (c) { return c !== ord.code; });
+              }
+              saveAndRender(
+                (chk.checked ? "Incluido " : "Quitado ") + ord.code + " en " + (activeSh.name || "Envío"),
+                "Fuente de datos: cambios locales pendientes de subir a data.json"
+              );
+            });
+
+            const txt = document.createElement("span");
+            let labelText = ord.code + (ord.client ? " · " + ord.client : "") + " (" + fmtUsd(ord.sheinSum) + ")";
+            if (assignedOther && assignedOther.id !== activeSh.id) {
+              labelText += " [" + assignedOther.name + "]";
+            }
+            txt.textContent = labelText;
+
+            chip.appendChild(chk);
+            chip.appendChild(txt);
+            els.shipmentOrdersPicker.appendChild(chip);
+          });
+        }
+
+        const activeGroupShein = shipSheinTotals.get(activeSh.id) || 0;
+        const activeShipUsd = Number(activeSh.shippingUsd) || 0;
+        const pctEnvioSobreShein = activeGroupShein > 0 ? (activeShipUsd / activeGroupShein) * 100 : 0;
+        const brechaPct = (factor - 1) * 100;
+
+        els.shippingPreview.textContent =
+          "Envío activo: " + (activeSh.name || "Envío") +
+          " · Subtotal Shein pedidos seleccionados: " + fmtUsd(activeGroupShein) +
+          " · Envío paquete: " + fmtUsd(activeShipUsd) +
+          " (" + pctEnvioSobreShein.toFixed(1) + "% sobre valor Shein del envío)" +
+          " · Factor USDT/BCV: " + factor.toFixed(4) + "x" +
+          " (" + (brechaPct >= 0 ? "+" : "") + brechaPct.toFixed(1) + "%)";
+      }
+
+      function render() {
+        refreshOrdersDatalist();
+        els.itemCountLabel.textContent = String(state.items.length);
+
+        const factor = getFactor();
+        const built = buildShipmentSheinTotals();
+        const orderToShip = built.orderToShip;
+        const shipSheinTotals = built.shipSheinTotals;
+
+        renderShipmentsSection(orderToShip, shipSheinTotals, factor);
+
+        const ordersMap = new Map();
+        state.items.forEach(function (it) {
+          const code = String(it.orderCode || "PEDIDO").trim();
+          const saleSub = (Number(it.qty) || 0) * (Number(it.priceSaleUnit) || 0);
+          if (!ordersMap.has(code)) {
+            ordersMap.set(code, {
+              orderCode: code,
+              clientName: it.clientName || "",
+              itemCount: 0,
+              totalSaleUsd: 0
+            });
+          }
+          const entry = ordersMap.get(code);
+          entry.itemCount += Number(it.qty) || 0;
+          entry.totalSaleUsd += saleSub;
+          if (!entry.clientName && it.clientName) entry.clientName = it.clientName;
+        });
+
+        const orderStatusMap = new Map();
+        let sumPendingUsd = 0;
+
+        els.tbodyOrdersSummary.innerHTML = "";
+        ordersMap.forEach(function (ord) {
+          const abono = Number(state.orderAbonos[ord.orderCode]) || 0;
+          const saldo = Math.max(0, ord.totalSaleUsd - abono);
+          const status = getOrderStatus(ord.totalSaleUsd, abono);
+          orderStatusMap.set(ord.orderCode, status);
+          sumPendingUsd += saldo;
+
+          const tr = document.createElement("tr");
+
+          const tdCode = document.createElement("td");
+          const strongCode = document.createElement("strong");
+          strongCode.textContent = ord.orderCode;
+          tdCode.appendChild(strongCode);
+
+          const tdClient = document.createElement("td");
+          tdClient.textContent = ord.clientName;
+
+          const tdShip = document.createElement("td");
+          const shAssigned = orderToShip.get(ord.orderCode);
+          if (shAssigned) {
+            const b = document.createElement("span");
+            b.className = "badge b-envio";
+            b.textContent = shAssigned.name;
+            tdShip.appendChild(b);
+          } else {
+            tdShip.textContent = "Sin envío";
+            tdShip.style.color = "var(--muted)";
+          }
+
+          const tdCount = document.createElement("td");
+          tdCount.textContent = String(ord.itemCount);
+
+          const tdTotal = document.createElement("td");
+          tdTotal.textContent = fmtUsd(ord.totalSaleUsd);
+
+          const tdAbono = document.createElement("td");
+          const inpAbono = document.createElement("input");
+          inpAbono.type = "number";
+          inpAbono.className = "abono-input";
+          inpAbono.min = "0";
+          inpAbono.step = "0.01";
+          inpAbono.value = abono.toFixed(2);
+          inpAbono.addEventListener("change", function () {
+            state.orderAbonos[ord.orderCode] = Math.max(0, parseFloat(inpAbono.value) || 0);
+            saveAndRender("Abono actualizado para " + ord.orderCode, "Fuente de datos: cambios locales pendientes de subir a data.json");
+          });
+          tdAbono.appendChild(inpAbono);
+
+          const tdSaldo = document.createElement("td");
+          tdSaldo.textContent = fmtUsd(saldo);
+          tdSaldo.style.color = saldo > 0 ? "#fcd34d" : "#86efac";
+          tdSaldo.style.fontWeight = "700";
+
+          const tdStatus = document.createElement("td");
+          tdStatus.appendChild(createStatusBadge(status));
+
+          tr.appendChild(tdCode);
+          tr.appendChild(tdClient);
+          tr.appendChild(tdShip);
+          tr.appendChild(tdCount);
+          tr.appendChild(tdTotal);
+          tr.appendChild(tdAbono);
+          tr.appendChild(tdSaldo);
+          tr.appendChild(tdStatus);
+          els.tbodyOrdersSummary.appendChild(tr);
+        });
+
+        const q = String(els.searchInput.value || "").trim().toLowerCase();
+        const filtered = state.items.filter(function (it) {
+          if (!q) return true;
+          return (
+            String(it.orderCode || "").toLowerCase().indexOf(q) >= 0 ||
+            String(it.clientName || "").toLowerCase().indexOf(q) >= 0 ||
+            String(it.itemDesc || "").toLowerCase().indexOf(q) >= 0
+          );
+        });
+
+        let sumCostRealUsd = 0;
+        let sumSaleUsd = 0;
+        let sumProfitUsd = 0;
+
+        els.tbodyItems.innerHTML = "";
+        filtered.forEach(function (it) {
+          const codeClean = String(it.orderCode || "PEDIDO").trim();
+          const qty = Number(it.qty) || 0;
+          const sheinUnit = Number(it.costSheinUnit) || 0;
+          const saleUnit = Number(it.priceSaleUnit) || 0;
+
+          const sheinTot = qty * sheinUnit;
+          const shipTot = calcItemShipping(it, orderToShip, shipSheinTotals);
+          const baseTotUsd = sheinTot + shipTot;
+          const baseUnitUsd = qty > 0 ? baseTotUsd / qty : 0;
+
+          const realCostTotUsd = baseTotUsd * factor;
+          const realCostUnitUsd = qty > 0 ? realCostTotUsd / qty : 0;
+
+          const saleTotUsd = qty * saleUnit;
+          const profitUsd = saleTotUsd - realCostTotUsd;
+
+          sumCostRealUsd += realCostTotUsd;
+          sumSaleUsd += saleTotUsd;
+          sumProfitUsd += profitUsd;
+
+          const st = orderStatusMap.get(codeClean) || "Pendiente";
+          const shAssigned = orderToShip.get(codeClean);
+
+          const tr = document.createElement("tr");
+
+          function addCell(text, bold, color, alignRight) {
+            const td = document.createElement("td");
+            if (bold) {
+              const s = document.createElement("strong");
+              s.textContent = text;
+              td.appendChild(s);
+            } else {
+              td.textContent = text;
+            }
+            if (color) td.style.color = color;
+            if (bold) td.style.fontWeight = "700";
+            if (alignRight) td.style.textAlign = "right";
+            tr.appendChild(td);
+            return td;
+          }
+
+          addCell(it.orderCode, true);
+          addCell(shAssigned ? shAssigned.name : "—");
+          addCell(it.orderDate);
+          addCell(it.clientName);
+          addCell(it.itemDesc);
+          addCell(String(qty));
+          addCell(fmtUsd(sheinUnit));
+          addCell(fmtUsd(sheinTot));
+          addCell(fmtUsd(shipTot));
+          addCell(fmtUsd(baseUnitUsd));
+          addCell(fmtUsd(realCostUnitUsd), true);
+          addCell(fmtUsd(realCostTotUsd));
+          addCell(fmtUsd(saleUnit));
+          addCell(fmtUsd(saleTotUsd));
+          addCell(fmtUsd(profitUsd), true, profitUsd >= 0 ? "#86efac" : "#fca5a5");
+
+          const tdSt = document.createElement("td");
+          tdSt.appendChild(createStatusBadge(st));
+          tr.appendChild(tdSt);
+
+          const tdDel = document.createElement("td");
+          const btnDel = document.createElement("button");
+          btnDel.type = "button";
+          btnDel.className = "btn-danger";
+          btnDel.textContent = "Eliminar";
+          btnDel.addEventListener("click", function () {
+            state.items = state.items.filter(function (x) { return x.id !== it.id; });
+            saveAndRender("Ítem eliminado. Total ítems: " + state.items.length, "Fuente de datos: cambios locales pendientes de subir a data.json");
+          });
+          tdDel.appendChild(btnDel);
+          tr.appendChild(tdDel);
+
+          els.tbodyItems.appendChild(tr);
+        });
+
+        els.kpis.innerHTML = "";
+        function addKpi(labelText, valText, color) {
+          const card = document.createElement("div");
+          card.className = "kpi";
+          const lbl = document.createElement("div");
+          lbl.className = "label";
+          lbl.textContent = labelText;
+          const val = document.createElement("div");
+          val.className = "val";
+          val.textContent = valText;
+          if (color) val.style.color = color;
+          card.appendChild(lbl);
+          card.appendChild(val);
+          els.kpis.appendChild(card);
+        }
+
+        addKpi("Costo Real Total (USD BCV)", fmtUsd(sumCostRealUsd));
+        addKpi("Venta Total (USD BCV)", fmtUsd(sumSaleUsd));
+        addKpi("Ganancia Neta Real (USD)", fmtUsd(sumProfitUsd), sumProfitUsd >= 0 ? "#86efac" : "#fca5a5");
+        addKpi("Saldo Pendiente por Cobrar (USD)", fmtUsd(sumPendingUsd), "#fcd34d");
+      }
+
+      [els.rateBuy, els.rateBcv].forEach(function (el) {
+        el.addEventListener("input", function () {
+          state.rateBuy = parseFloat(els.rateBuy.value) || 0;
+          state.rateBcv = parseFloat(els.rateBcv.value) || 0;
+          saveAndRender("", "Fuente de datos: cambios locales pendientes de subir a data.json");
+        });
+      });
+
+      els.shipName.addEventListener("input", function () {
+        const sh = getActiveShipment();
+        sh.name = els.shipName.value;
+        saveAndRender("", "Fuente de datos: cambios locales pendientes de subir a data.json");
+      });
+
+      els.shipCostUsd.addEventListener("input", function () {
+        const sh = getActiveShipment();
+        sh.shippingUsd = Math.max(0, parseFloat(els.shipCostUsd.value) || 0);
+        saveAndRender("", "Fuente de datos: cambios locales pendientes de subir a data.json");
+      });
+
+      els.btnNewShipment.addEventListener("click", function () {
+        const nextNum = state.shipments.length + 1;
+        const newSh = makeDefaultShipment(nextNum);
+        state.shipments.push(newSh);
+        state.activeShipmentId = newSh.id;
+        syncShipmentInputsFromActive();
+        saveAndRender("Creado " + newSh.name + ". Marca los pedidos que van en este envío.", "Fuente de datos: cambios locales pendientes de subir a data.json");
+      });
+
+      els.btnDeleteShipment.addEventListener("click", function () {
+        if (state.shipments.length <= 1) {
+          const sh = getActiveShipment();
+          sh.shippingUsd = 0;
+          sh.orderCodes = [];
+          syncShipmentInputsFromActive();
+          saveAndRender("Envío reiniciado.", "Fuente de datos: cambios locales pendientes de subir a data.json");
+          return;
+        }
+        const sh = getActiveShipment();
+        state.shipments = state.shipments.filter(function (s) { return s.id !== sh.id; });
+        state.activeShipmentId = state.shipments[0].id;
+        syncShipmentInputsFromActive();
+        saveAndRender("Eliminado " + sh.name + ".", "Fuente de datos: cambios locales pendientes de subir a data.json");
+      });
+
+      els.orderCode.addEventListener("input", handleOrderCodeTextChanged);
+      els.orderCode.addEventListener("change", handleOrderCodeTextChanged);
+
+      els.btnAddItem.addEventListener("click", handleAddItem);
+      els.searchInput.addEventListener("input", render);
+
+      document.getElementById("btnReloadRepo").addEventListener("click", loadRepoDataJson);
+
+      document.getElementById("btnSaveDataJson").addEventListener("click", function () {
+        downloadJsonFile("data.json");
+        saveAndRender("Descargado data.json — súbelo o reemplázalo en la raíz de tu repo en GitHub.");
+      });
+
+      document.getElementById("fileDataJson").addEventListener("change", function (e) {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function () {
+          try {
+            applyParsedState(JSON.parse(reader.result));
+            saveAndRender("Archivo " + file.name + " cargado correctamente.", "Fuente de datos: archivo local (" + file.name + ")");
+          } catch (err) {
+            alert("Archivo JSON inválido");
+          }
+        };
+        reader.readAsText(file);
+      });
+
+      document.getElementById("btnClear").addEventListener("click", function () {
+        if (confirm("¿Borrar todos los registros, envíos y abonos guardados?")) {
+          state.items = [];
+          state.orderAbonos = {};
+          state.shipments = [makeDefaultShipment(1)];
+          state.activeShipmentId = state.shipments[0].id;
+          syncShipmentInputsFromActive();
+          saveAndRender("Registros borrados.", "Fuente de datos: cambios locales pendientes de subir a data.json");
+        }
+      });
+
+      document.getElementById("btnJson").addEventListener("click", function () {
+        downloadJsonFile("respaldo-shein-" + new Date().toISOString().slice(0, 10) + ".json");
+      });
+
+      document.getElementById("fileJson").addEventListener("change", function (e) {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function () {
+          try {
+            applyParsedState(JSON.parse(reader.result));
+            saveAndRender("Respaldo restaurado.", "Fuente de datos: respaldo JSON importado");
+          } catch (err) {
+            alert("Archivo JSON inválido");
+          }
+        };
+        reader.readAsText(file);
+      });
+
+      document.getElementById("btnCsv").addEventListener("click", function () {
+        const factor = getFactor();
+        const built = buildShipmentSheinTotals();
+        const orderToShip = built.orderToShip;
+        const shipSheinTotals = built.shipSheinTotals;
+
+        const ordersMap = new Map();
+        state.items.forEach(function (it) {
+          const code = String(it.orderCode || "PEDIDO").trim();
+          const saleSub = (Number(it.qty) || 0) * (Number(it.priceSaleUnit) || 0);
+          if (!ordersMap.has(code)) ordersMap.set(code, { totalSaleUsd: 0 });
+          ordersMap.get(code).totalSaleUsd += saleSub;
+        });
+
+        const headers = [
+          "Pedido","Envio","Fecha","Cliente","Articulo","Cantidad","SheinCu_USD","SheinTotal_USD",
+          "EnvioEst_USD","CostoBaseCu_USD","CostoRealCu_USD_BCV","CostoRealTotal_USD_BCV",
+          "VentaCu_USD","VentaTotal_USD","GananciaNeta_USD","AbonoPedido_USD","SaldoPedido_USD","EstadoPedido"
+        ];
+
+        const rows = state.items.map(function (it) {
+          const code = String(it.orderCode || "PEDIDO").trim();
+          const qty = Number(it.qty) || 0;
+          const sheinTot = qty * (Number(it.costSheinUnit) || 0);
+          const shipTot = calcItemShipping(it, orderToShip, shipSheinTotals);
+          const baseTot = sheinTot + shipTot;
+          const realTot = baseTot * factor;
+          const saleTot = qty * (Number(it.priceSaleUnit) || 0);
+          const profit = saleTot - realTot;
+
+          const shAssigned = orderToShip.get(code);
+          const totalOrd = ordersMap.get(code) ? ordersMap.get(code).totalSaleUsd : saleTot;
+          const abonoOrd = Number(state.orderAbonos[code]) || 0;
+          const saldoOrd = Math.max(0, totalOrd - abonoOrd);
+          const stOrd = getOrderStatus(totalOrd, abonoOrd);
+
+          return [
+            code, shAssigned ? shAssigned.name : "", it.orderDate, it.clientName, it.itemDesc, qty,
+            Number(it.costSheinUnit).toFixed(2), sheinTot.toFixed(2), shipTot.toFixed(2),
+            (qty ? baseTot / qty : 0).toFixed(2), (qty ? realTot / qty : 0).toFixed(2), realTot.toFixed(2),
+            Number(it.priceSaleUnit).toFixed(2), saleTot.toFixed(2), profit.toFixed(2),
+            abonoOrd.toFixed(2), saldoOrd.toFixed(2), stOrd
+          ].map(function (v) {
+            return '"' + String(v).split('"').join('""') + '"';
+          }).join(",");
+        });
+
+        const csv = [headers.join(",")].concat(rows).join("\n");
+        const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "shein-ventas-usd-" + new Date().toISOString().slice(0, 10) + ".csv";
+        a.click();
+      });
+
+      loadRepoDataJson();
+    })();
+  </script>
+</body>
+</html>
